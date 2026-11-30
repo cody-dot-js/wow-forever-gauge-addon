@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: Gauge
+## Notes: Shows the level of a quest before you accept it: [52] before the title in the quest window, with the colour of its difficulty for your level, and a warning when it is far above you.
+## Author: Cody
+## Version: 0.1.0
+
+Core.lua
+Gauge.lua
