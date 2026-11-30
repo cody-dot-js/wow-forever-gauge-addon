@@ -3,17 +3,15 @@
 A World of Warcraft add-on for the **WoW Forever** client. It shows the level of a quest before you accept it.
 
 ```
-[52] Alien Ecology
-[58: 8 levels above you] The Root of It
+Level 53 (+3)
 ```
 
 ## What it does
 
-When an NPC or an item offers a quest, the quest window does not show the level of the quest. Gauge puts the level before the title.
+When an NPC or an item offers a quest, the quest window does not show the level of the quest. Gauge shows it in a badge at the top of the quest window, below the name of the NPC.
 
-- **Colour.** The level has the colour of its difficulty for your level: red, orange, yellow, green, or grey, with the steps of the game. The colours are dark, because the quest window is light.
-- **Far above you.** A red or orange quest, 3 or more levels above you, also says how many levels: `[58: 8 levels above you]`.
-- **Low level.** A grey quest, too low for full reward, says `[30: low level]`.
+- **Level.** The level of the quest, then how far it is from your level: `(+3)` is 3 levels above you, `(-6)` is 6 below.
+- **Colour.** The text has the colour of its difficulty for your level: red, orange, yellow, green, or grey, with the steps of the game. The badge is dark, so each colour is easy to read.
 
 There are no options and no commands.
 
@@ -70,24 +68,24 @@ Coding agents: see [AGENTS.md](AGENTS.md).
 
 ## How it works
 
-The game knows the level of the quest that an NPC shows (`C_QuestLog.GetQuestDifficultyLevel`). While the quest window is open, the add-on looks at its title each frame. If the game wrote a title, the add-on writes it again with the level in front.
+The game knows the level of the quest that an NPC shows (`C_QuestLog.GetQuestDifficultyLevel`). While the quest window is open, the add-on reads the quest and the levels each frame. It makes the text of the badge again only when one of them changes.
 
 The range of levels for full reward comes from the game (`UnitQuestTrivialLevelRange`). If the client does not have it, the range is 8.
 
 ## Limits
 
 - **One level, not a range.** The game gives one level for a quest. It does not give the lowest level that can accept the quest.
-- **Only the quest window.** The list of quests of an NPC and the quest log are not changed.
-- **English text.** The words in the tag are in English.
-- **Client.** The frame names are from build 1.60.1.71139. If a patch moves them, the add-on prints one line in chat and changes no title.
+- **Only the quest window.** The list of quests of an NPC and the quest log show no badge.
+- **English text.** The word "Level" is in English.
+- **Client.** The frame names are from build 1.60.1.71139. If a patch moves them, the add-on prints one line in chat and shows no badge.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
 | `Gauge.toc` | The add-on manifest. |
-| `Core.lua` | The pure core: the difficulty, the colours, the text of the tag. It does not touch the game API. |
-| `Gauge.lua` | The edges: reads the quest and its level, and writes the title. |
+| `Core.lua` | The pure core: the difficulty, the colours, the text of the badge. It does not touch the game API. |
+| `Gauge.lua` | The edges: reads the quest and its level, and owns the badge. |
 | `tools/package.sh` | Builds and validates the release zip. |
 | `tests/` | The tests. Not part of the release zip. |
 
@@ -102,11 +100,11 @@ This needs [LuaJIT](https://luajit.org/) or Lua 5.1.
 | File | What it proves |
 | --- | --- |
 | `tests/core_test.lua` | The pure functions give correct results, with each step of the difficulty. |
-| `tests/addon_test.lua` | The full add-on runs on a fake game API (`tests/fake_game.lua`). It checks the title that a player sees. |
+| `tests/addon_test.lua` | The full add-on runs on a fake game API (`tests/fake_game.lua`). It checks the badge that a player sees. |
 
 The fake game API uses strict globals: a read or a write of an undefined global is an error. An unknown frame method is an error too.
 
-The tests cannot prove that the real game has the title in the expected place, or that the game knows the level of each quest before you accept it. A check in the game is still necessary.
+The tests cannot prove that the badge is in a good place on the real quest window, or that the game knows the level of each quest before you accept it. A check in the game is still necessary.
 
 CI runs the tests and builds the release zip for each push.
 
@@ -121,8 +119,8 @@ This writes `dist/Gauge-<version>.zip` from the last commit. To publish a releas
 ## Design rules
 
 - **Pure core, effects at the edges.** The text is in `Core.lua` as functions of their arguments. `Gauge.lua` calls them.
-- **Reuse before you build.** The title is the game's own text. The level and the range come from the game. The add-on has no quest data.
-- **Keep the hot path lean.** The `OnUpdate` script is on a child of the quest window, so it runs only while the window is open. A frame with the same title does one text comparison.
+- **Reuse before you build.** The level and the range come from the game. The add-on has no quest data.
+- **Keep the hot path lean.** The `OnUpdate` script is on a child of the quest window, so it runs only while the window is open. A frame with the same quest and levels makes no text and no garbage.
 - **Validate at the boundary.** A level or a frame with a wrong shape gives no tag and no error.
 - **Write less code.** No libraries, no options, no saved variables, no slash command.
 - **Prove it works.** Tests check what a player sees, and each test can fail.

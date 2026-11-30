@@ -1,7 +1,7 @@
 -- A small fake of the WoW API, enough to run the add-on outside the game.
 -- It is the edge of the test. A test sets what the game would do (offer a
--- quest, show the quest log, write the title again) and reads what a player
--- would see: the title in the quest window.
+-- quest, close the window, change a level) and reads what a player would
+-- see: the badge on the quest window.
 --
 -- Strict globals are on while the add-on runs: a read or a write of a global
 -- that the fake does not define is an error. A frame method that the fake
@@ -18,14 +18,30 @@ function methods:SetText(text)
   self.text = text
   Fake.writes = Fake.writes + 1
 end
-function methods:GetText() return rawget(self, "text") end
+-- A character is 7 wide. Colour codes have no width.
+function methods:GetStringWidth()
+  return 7 * #(self.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+end
+function methods:SetShown(shown) self.shown = shown end
+function methods:Hide() self.shown = false end
 -- A frame is visible if it and each parent are shown.
 function methods:IsVisible()
   return self.shown and (not self.parent or self.parent:IsVisible())
 end
+function methods:SetPoint(point, relativeTo, relativePoint, x, y)
+  self.point = { point, relativeTo, relativePoint, x, y }
+end
+function methods:SetSize(width, height) self.width, self.height = width, height end
+function methods:GetFrameLevel() return 1 end
+function methods:CreateTexture() return Fake.New("Texture", self) end
+function methods:CreateFontString() return Fake.New("FontString", self) end
+-- Style calls have no result that a test reads.
+for _, name in ipairs({ "SetAllPoints", "SetColorTexture", "SetFrameLevel" }) do
+  methods[name] = function() end
+end
 
 function Fake.New(kind, parent)
-  local widget = { kind = kind, parent = parent or false, scripts = {}, events = {}, shown = true }
+  local widget = { kind = kind, parent = parent or false, scripts = {}, events = {}, shown = true, text = "" }
   Fake.widgets[#Fake.widgets + 1] = widget
   return setmetatable(widget, { __index = function(_, key)
     return methods[key] or error("unknown frame method: " .. tostring(key), 2)
@@ -39,7 +55,6 @@ function Fake.Install(options)
   options = options or {}
   Fake.widgets, Fake.chat = {}, {}
   Fake.writes = 0      -- calls of SetText
-  Fake.lookups = 0     -- calls of C_QuestLog.GetQuestDifficultyLevel
   Fake.level = 50      -- the player level
   Fake.range = 10      -- levels below the player with full reward
   Fake.questID = 0     -- the quest that an NPC shows
@@ -47,15 +62,10 @@ function Fake.Install(options)
 
   local window = Fake.New("Frame")
   window.shown = false
-  local info = Fake.New("Frame", window)
-  info.questLog = false
-  Fake.window, Fake.info = window, info
-  Fake.header = Fake.New("FontString", info)
+  Fake.window = window
 
   local globals = {
     QuestFrame = not options.noWindow and window or nil,
-    QuestInfoFrame = info,
-    QuestInfoTitleHeader = Fake.header,
     CreateFrame = function(kind, _, parent) return Fake.New(kind, parent) end,
     UnitLevel = function(unit)
       assert(unit == "player")
@@ -68,7 +78,7 @@ function Fake.Install(options)
     GetQuestID = function() return Fake.questID end,
     C_QuestLog = {
       GetQuestDifficultyLevel = function(id)
-        Fake.lookups = Fake.lookups + 1
+        assert(id > 0, "a level lookup with no quest ID")
         return Fake.levels[id] or 0
       end,
     },
@@ -111,23 +121,34 @@ function Fake.Frame()
   end
 end
 
---- An NPC offers the quest `id`: the game opens the quest window and writes
---- the title. A frame goes by.
-function Fake.Offer(id, title)
+--- An NPC shows the quest `id` in the quest window, or its list of quests
+--- with ID 0. A frame goes by.
+function Fake.Offer(id)
   Fake.questID = id
   Fake.window.shown = true
-  Fake.info.questLog = false
-  Fake.header.text = title
   Fake.Frame()
 end
 
---- The game writes the title again, as it does when the window updates.
-function Fake.Rewrite(title)
-  Fake.header.text = title
-  Fake.Frame()
+local function Part(kind)
+  for _, widget in ipairs(Fake.widgets) do
+    if widget.kind == kind and widget.parent and widget.parent.parent == Fake.window then return widget end
+  end
 end
 
---- The title that a player sees in the quest window.
-function Fake.Title() return Fake.header.text end
+--- The frame of the badge, or nil if the add-on made none.
+function Fake.BadgeFrame()
+  local label = Part("FontString")
+  return label and label.parent
+end
+
+--- The text of the badge that a player sees, or "" for no badge. The text
+--- and its background must agree.
+function Fake.Badge()
+  local label, back = Part("FontString"), Part("Texture")
+  if not label then return "" end
+  local visible = Fake.window.shown and label.text ~= ""
+  assert(back.shown == (label.text ~= ""), "the background and the text of the badge do not agree")
+  return visible and label.text or ""
+end
 
 return Fake

@@ -9,9 +9,8 @@ local _, ns = ...
 local Core = {}
 ns.Core = Core
 
--- The difficulty colours of the game, made darker: the quest window has a
--- light background, and the usual yellow is not readable there.
-local RED, ORANGE, GOLD, GREEN, GREY = "b01010", "c05000", "7a5c00", "1a6e1a", "5a5a5a"
+-- The difficulty colours of the game. The badge has a dark background.
+local RED, ORANGE, YELLOW, GREEN, GREY = "ff2020", "ff8040", "ffff00", "40c040", "a0a0a0"
 
 --- The levels below the player at which a quest still gives full reward,
 --- if the game does not tell.
@@ -29,28 +28,17 @@ function Core.Difficulty(playerLevel, questLevel, range)
   return "grey"
 end
 
-local COLOURS = { red = RED, orange = ORANGE, yellow = GOLD, green = GREEN, grey = GREY }
+local COLOURS = { red = RED, orange = ORANGE, yellow = YELLOW, green = GREEN, grey = GREY }
 
---- The tag for a quest: its level in brackets, with the colour of its
---- difficulty. A quest that is far above the player, or too low for full
---- reward, gets words too, so the colour is not the only sign. Returns nil
---- for a level that is not a whole number above 0: the game does not know
---- the level.
-function Core.Tag(playerLevel, questLevel, range)
+--- The text of the badge for a quest: its level, and how far that is from
+--- the level of the player, with the colour of its difficulty. The number
+--- is there so that the colour is not the only sign. Returns nil for a level
+--- that is not a whole number above 0: the game does not know the level.
+function Core.Badge(playerLevel, questLevel, range)
   if type(questLevel) ~= "number" or questLevel < 1 or questLevel % 1 ~= 0 then return nil end
   if type(playerLevel) ~= "number" then return nil end
   if type(range) ~= "number" or range < 0 then range = Core.DEFAULT_RANGE end
-  local difficulty = Core.Difficulty(playerLevel, questLevel, range)
-  local note = ""
-  if difficulty == "red" or difficulty == "orange" then
-    note = ": " .. (questLevel - playerLevel) .. " levels above you"
-  elseif difficulty == "grey" then
-    note = ": low level"
-  end
-  return "|cff" .. COLOURS[difficulty] .. "[" .. questLevel .. note .. "]|r"
-end
-
---- The title of a quest with its tag in front.
-function Core.Title(tag, title)
-  return tag .. " " .. title
+  local above = questLevel - playerLevel
+  local note = above > 0 and " (+" .. above .. ")" or above < 0 and " (" .. above .. ")" or ""
+  return "|cff" .. COLOURS[Core.Difficulty(playerLevel, questLevel, range)] .. "Level " .. questLevel .. note .. "|r"
 end

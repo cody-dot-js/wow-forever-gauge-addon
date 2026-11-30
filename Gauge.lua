@@ -1,20 +1,26 @@
 -- Gauge: the edges. Core.lua holds the text.
 --
 -- When an NPC or an item offers a quest, the quest window does not show the
--- level of the quest. This add-on puts the level before the title, as the
--- quest log does: "[52] Alien Ecology".
+-- level of the quest. This add-on shows it in a badge at the top of the quest
+-- window, in the dark band below the name of the NPC: "Level 53 (+3)".
 --
--- While the quest window is open, the add-on looks at the title each frame.
--- If the game wrote a title, the add-on writes it again with the tag. The
--- frame is a child of the quest window, so nothing runs while it is closed.
+-- While the quest window is open, the add-on looks at the quest each frame,
+-- and makes the text again only when the quest or a level changes. The badge
+-- is a child of the quest window, so nothing runs while it is closed.
 
 local _, ns = ...
 local Core = ns.Core
 
 local TAG = "|cff66ccffGauge|r: "
+-- The place of the badge: from the top of the quest window, to the right of
+-- the portrait.
+local X, Y = 25, -38
+local PAD_X, HEIGHT = 8, 20
 
--- The title that this add-on wrote. The game's next title is different.
-local written
+local badge, back, label
+-- What the badge shows: the quest, its level, the level of the player, and
+-- the range. A frame with the same values does no more work.
+local shownID, shownLevel, shownPlayer, shownRange
 
 --- The levels below the player at which a quest still gives full reward.
 local function Range()
@@ -23,30 +29,36 @@ local function Range()
 end
 
 local function OnUpdate()
-  local header = QuestInfoTitleHeader
-  -- The quest log uses the same title, for a quest that you have.
-  if QuestInfoFrame.questLog or not header:IsVisible() then return end
-  local title = header:GetText()
-  if type(title) ~= "string" or title == "" or title == written then return end
   local id = GetQuestID()
-  local level = type(id) == "number" and id > 0 and C_QuestLog.GetQuestDifficultyLevel(id)
-  local tag = Core.Tag(UnitLevel("player"), level, Range())
-  -- With no level yet, the add-on looks again in the next frame.
-  if not tag then return end
-  written = Core.Title(tag, title)
-  header:SetText(written)
+  local level = type(id) == "number" and id > 0 and C_QuestLog.GetQuestDifficultyLevel(id) or nil
+  local player, range = UnitLevel("player"), Range()
+  if id == shownID and level == shownLevel and player == shownPlayer and range == shownRange then return end
+  shownID, shownLevel, shownPlayer, shownRange = id, level, player, range
+  local text = Core.Badge(player, level, range)
+  label:SetText(text or "")
+  back:SetShown(text ~= nil)
+  if text then badge:SetSize(label:GetStringWidth() + 2 * PAD_X, HEIGHT) end
 end
 
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
 events:SetScript("OnEvent", function(self, event)
   self:UnregisterEvent(event)
-  local found = type(QuestFrame) == "table" and type(QuestInfoFrame) == "table"
-    and type(QuestInfoTitleHeader) == "table" and QuestInfoTitleHeader.GetText
-    and type(C_QuestLog) == "table" and C_QuestLog.GetQuestDifficultyLevel and GetQuestID
+  local found = type(QuestFrame) == "table" and type(C_QuestLog) == "table"
+    and C_QuestLog.GetQuestDifficultyLevel and GetQuestID
   if not found then
-    print(TAG .. "cannot find the quest window of the game. No title is changed.")
+    print(TAG .. "cannot find the quest window of the game. No level is shown.")
     return
   end
-  CreateFrame("Frame", nil, QuestFrame):SetScript("OnUpdate", OnUpdate)
+  badge = CreateFrame("Frame", nil, QuestFrame)
+  badge:SetPoint("TOP", QuestFrame, "TOP", X, Y)
+  badge:SetSize(1, HEIGHT)
+  badge:SetFrameLevel(QuestFrame:GetFrameLevel() + 10) -- above the art of the window
+  back = badge:CreateTexture(nil, "BACKGROUND")
+  back:SetAllPoints(badge)
+  back:SetColorTexture(0, 0, 0, 0.75)
+  back:Hide()
+  label = badge:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  label:SetPoint("CENTER", badge, "CENTER", 0, 0)
+  badge:SetScript("OnUpdate", OnUpdate)
 end)
