@@ -7,6 +7,9 @@
 -- While the quest window is open, the add-on looks at the quest each frame,
 -- and makes the text again only when the quest or a level changes. The badge
 -- is a child of the quest window, so nothing runs while it is closed.
+--
+-- A quest link in chat opens a tooltip. The add-on adds the same text to it
+-- as a line. The link has the level of the quest.
 
 local _, ns = ...
 local Core = ns.Core
@@ -40,14 +43,27 @@ local function OnUpdate()
   if text then badge:SetSize(label:GetStringWidth() + 2 * PAD_X, HEIGHT) end
 end
 
+--- Runs after the game shows a link in the link tooltip.
+local function OnLink(tooltip, link)
+  local id, level = Core.QuestLink(link)
+  if not id then return end
+  if not level or level < 1 then level = C_QuestLog.GetQuestDifficultyLevel(id) end
+  local text = Core.Badge(UnitLevel("player"), level, Range())
+  if not text then return end
+  tooltip:AddLine(text)
+  tooltip:Show() -- the tooltip gets its new size
+end
+
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
 events:SetScript("OnEvent", function(self, event)
   self:UnregisterEvent(event)
-  local found = type(QuestFrame) == "table" and type(C_QuestLog) == "table"
-    and C_QuestLog.GetQuestDifficultyLevel and GetQuestID
-  if not found then
-    print(TAG .. "cannot find the quest window of the game. No level is shown.")
+  local levels = type(C_QuestLog) == "table" and C_QuestLog.GetQuestDifficultyLevel
+  if levels and type(ItemRefTooltip) == "table" and ItemRefTooltip.SetHyperlink then
+    hooksecurefunc(ItemRefTooltip, "SetHyperlink", OnLink)
+  end
+  if not (levels and type(QuestFrame) == "table" and GetQuestID) then
+    print(TAG .. "cannot find the quest window of the game. It shows no level.")
     return
   end
   badge = CreateFrame("Frame", nil, QuestFrame)

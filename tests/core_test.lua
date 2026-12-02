@@ -29,3 +29,16 @@ eq(Core.Badge(50, 0, 10), nil, "level 0")
 eq(Core.Badge(50, -1, 10), nil, "level -1: the quest has no fixed level")
 eq(Core.Badge(50, 52.5, 10), nil, "a level that is not a whole number")
 eq(Core.Badge(nil, 52, 10), nil, "no player level")
+
+-- QuestLink.
+local function Link(link)
+  local id, level = Core.QuestLink(link)
+  return tostring(id) .. " " .. tostring(level)
+end
+eq(Link("quest:4421:52"), "4421 52", "a quest link")
+eq(Link("quest:4421:52:0:0"), "4421 52", "a quest link with more fields")
+eq(Link("quest:4421:-1"), "4421 -1", "a quest with no fixed level")
+eq(Link("quest:4421"), "4421 nil", "a quest link with no level")
+eq(Link("item:4421:52"), "nil nil", "an item link")
+eq(Link("questline:4421:52"), "nil nil", "a link with a longer type")
+eq(Link(nil), "nil nil", "no link")

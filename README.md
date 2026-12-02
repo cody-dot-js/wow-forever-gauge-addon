@@ -10,6 +10,7 @@ Level 53 (+3)
 
 When an NPC or an item offers a quest, the quest window does not show the level of the quest. Gauge shows it in a badge at the top of the quest window, below the name of the NPC.
 
+- **Quest link.** Click a quest link in chat. The tooltip of the link gets the same text as its last line.
 - **Level.** The level of the quest, then how far it is from your level: `(+3)` is 3 levels above you, `(-6)` is 6 below.
 - **Colour.** The text has the colour of its difficulty for your level: red, orange, yellow, green, or grey, with the steps of the game. The badge is dark, so each colour is easy to read.
 
@@ -70,12 +71,14 @@ Coding agents: see [AGENTS.md](AGENTS.md).
 
 The game knows the level of the quest that an NPC shows (`C_QuestLog.GetQuestDifficultyLevel`). While the quest window is open, the add-on reads the quest and the levels each frame. It makes the text of the badge again only when one of them changes.
 
+A quest link has the level of its quest. The add-on reads it when the game shows the link in the link tooltip (`ItemRefTooltip`).
+
 The range of levels for full reward comes from the game (`UnitQuestTrivialLevelRange`). If the client does not have it, the range is 8.
 
 ## Limits
 
 - **One level, not a range.** The game gives one level for a quest. It does not give the lowest level that can accept the quest.
-- **Only the quest window.** The list of quests of an NPC and the quest log show no badge.
+- **Not the lists.** The list of quests of an NPC and the quest log show no level.
 - **English text.** The word "Level" is in English.
 - **Client.** The frame names are from build 1.60.1.71139. If a patch moves them, the add-on prints one line in chat and shows no badge.
 
@@ -85,7 +88,7 @@ The range of levels for full reward comes from the game (`UnitQuestTrivialLevelR
 | --- | --- |
 | `Gauge.toc` | The add-on manifest. |
 | `Core.lua` | The pure core: the difficulty, the colours, the text of the badge. It does not touch the game API. |
-| `Gauge.lua` | The edges: reads the quest and its level, and owns the badge. |
+| `Gauge.lua` | The edges: reads the quest and its level, owns the badge, and adds the line to the link tooltip. |
 | `tools/package.sh` | Builds and validates the release zip. |
 | `tests/` | The tests. Not part of the release zip. |
 
@@ -100,7 +103,7 @@ This needs [LuaJIT](https://luajit.org/) or Lua 5.1.
 | File | What it proves |
 | --- | --- |
 | `tests/core_test.lua` | The pure functions give correct results, with each step of the difficulty. |
-| `tests/addon_test.lua` | The full add-on runs on a fake game API (`tests/fake_game.lua`). It checks the badge that a player sees. |
+| `tests/addon_test.lua` | The full add-on runs on a fake game API (`tests/fake_game.lua`). It checks the badge and the tooltip line that a player sees. |
 
 The fake game API uses strict globals: a read or a write of an undefined global is an error. An unknown frame method is an error too.
 

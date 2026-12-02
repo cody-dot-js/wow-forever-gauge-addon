@@ -42,3 +42,13 @@ function Core.Badge(playerLevel, questLevel, range)
   local note = above > 0 and " (+" .. above .. ")" or above < 0 and " (" .. above .. ")" or ""
   return "|cff" .. COLOURS[Core.Difficulty(playerLevel, questLevel, range)] .. "Level " .. questLevel .. note .. "|r"
 end
+
+--- The quest ID and the level in a quest link, such as "quest:4421:52", or
+--- nil for a link that is not a quest link. The level is nil if the link has
+--- none, and can be -1 for a quest with no fixed level.
+function Core.QuestLink(link)
+  if type(link) ~= "string" then return nil end
+  local id, level = link:match("^quest:(%d+):?(-?%d*)")
+  if not id then return nil end
+  return tonumber(id), tonumber(level)
+end

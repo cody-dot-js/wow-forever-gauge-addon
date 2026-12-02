@@ -91,3 +91,33 @@ Case("a client with no quest window in the expected place gives one chat line an
   Fake.Frame()
   eq(Fake.BadgeFrame(), nil, "badge")
 end)
+
+Case("a quest link from chat gets the level in its tooltip", nil, function()
+  eq(Fake.Click("quest:7:52"), "|cffffff00Level 52 (+2)|r", "a quest near your level")
+  eq(Fake.tooltip.shows, 1, "the tooltip gets its new size")
+  eq(Fake.Click("quest:8:58:0:0"), "|cffff2020Level 58 (+8)|r", "a quest far above you")
+  Fake.level = 60
+  eq(Fake.Click("quest:7:52"), "|cff40c040Level 52 (-8)|r", "the same quest at level 60")
+end)
+
+Case("a quest link with no level uses the level that the game knows", nil, function()
+  Fake.levels = { [7] = 45 }
+  eq(Fake.Click("quest:7:-1"), "|cff40c040Level 45 (-5)|r", "a link with level -1")
+  eq(Fake.Click("quest:7"), "|cff40c040Level 45 (-5)|r", "a link with no level")
+  eq(Fake.Click("quest:9:-1"), "", "a quest that the game does not know")
+end)
+
+Case("other links keep their tooltip", nil, function()
+  eq(Fake.Click("item:4421:52"), "", "an item link")
+  eq(Fake.tooltip.shows, 0, "the add-on does not show the tooltip again")
+end)
+
+Case("the link tooltip works on a client with no quest window in the expected place", { noWindow = true }, function()
+  eq(Fake.Click("quest:7:52"), "|cffffff00Level 52 (+2)|r", "a quest link")
+end)
+
+Case("a client with no link tooltip gives no error", { noTooltip = true }, function()
+  Fake.levels = { [1] = 52 }
+  Fake.Offer(1)
+  eq(Fake.Badge(), "|cffffff00Level 52 (+2)|r", "the badge on the quest window")
+end)

@@ -50,7 +50,8 @@ end
 
 --- Installs the fake API as globals. Options: `noWindow` (the client does not
 --- have the quest window in the expected place), `noRange` (the client does
---- not tell the range of levels for full reward).
+--- not tell the range of levels for full reward), `noTooltip` (the client
+--- has no link tooltip).
 function Fake.Install(options)
   options = options or {}
   Fake.widgets, Fake.chat = {}, {}
@@ -64,8 +65,24 @@ function Fake.Install(options)
   window.shown = false
   Fake.window = window
 
+  -- The tooltip of a link from chat. The game writes the lines of the link.
+  local tooltip = Fake.New("GameTooltip")
+  tooltip.lines, tooltip.shows = {}, 0
+  rawset(tooltip, "SetHyperlink", function(self) self.lines = { "the lines of the game" } end)
+  rawset(tooltip, "AddLine", function(self, text) self.lines[#self.lines + 1] = text end)
+  rawset(tooltip, "Show", function(self) self.shows = self.shows + 1 end)
+  Fake.tooltip = tooltip
+
   local globals = {
     QuestFrame = not options.noWindow and window or nil,
+    ItemRefTooltip = not options.noTooltip and tooltip or nil,
+    hooksecurefunc = function(object, method, hook)
+      local original = assert(rawget(object, method), "no method to hook: " .. method)
+      rawset(object, method, function(...)
+        original(...)
+        hook(...)
+      end)
+    end,
     CreateFrame = function(kind, _, parent) return Fake.New(kind, parent) end,
     UnitLevel = function(unit)
       assert(unit == "player")
@@ -88,7 +105,7 @@ function Fake.Install(options)
     rawset(_G, key, value)
   end
   -- Globals the add-on can read as nil.
-  local optional = { QuestFrame = true, UnitQuestTrivialLevelRange = true }
+  local optional = { QuestFrame = true, ItemRefTooltip = true, UnitQuestTrivialLevelRange = true }
   setmetatable(_G, {
     __index = function(_, key)
       if optional[key] then return nil end
@@ -101,7 +118,7 @@ end
 --- Removes the strict mode and the globals of a session, for the next test.
 function Fake.Uninstall()
   setmetatable(_G, nil)
-  for _, key in ipairs({ "QuestFrame", "UnitQuestTrivialLevelRange" }) do
+  for _, key in ipairs({ "QuestFrame", "ItemRefTooltip", "UnitQuestTrivialLevelRange" }) do
     rawset(_G, key, nil)
   end
   print = Fake.realPrint
@@ -127,6 +144,13 @@ function Fake.Offer(id)
   Fake.questID = id
   Fake.window.shown = true
   Fake.Frame()
+end
+
+--- The player clicks a link in chat. Returns the lines that the add-on
+--- added to the tooltip, as one text.
+function Fake.Click(link)
+  Fake.tooltip:SetHyperlink(link)
+  return table.concat(Fake.tooltip.lines, " / ", 2)
 end
 
 local function Part(kind)
