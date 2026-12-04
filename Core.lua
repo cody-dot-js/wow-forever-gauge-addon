@@ -30,17 +30,34 @@ end
 
 local COLOURS = { red = RED, orange = ORANGE, yellow = YELLOW, green = GREEN, grey = GREY }
 
---- The text of the badge for a quest: its level, and how far that is from
---- the level of the player, with the colour of its difficulty. The number
---- is there so that the colour is not the only sign. Returns nil for a level
---- that is not a whole number above 0: the game does not know the level.
-function Core.Badge(playerLevel, questLevel, range)
+--- The level of a quest, and how far that is from the level of the player,
+--- with the colour of its difficulty, after `word`. The number is there so
+--- that the colour is not the only sign. Returns nil for a level that is not
+--- a whole number above 0: the game does not know the level.
+local function Text(playerLevel, questLevel, range, word)
   if type(questLevel) ~= "number" or questLevel < 1 or questLevel % 1 ~= 0 then return nil end
   if type(playerLevel) ~= "number" then return nil end
   if type(range) ~= "number" or range < 0 then range = Core.DEFAULT_RANGE end
   local above = questLevel - playerLevel
   local note = above > 0 and " (+" .. above .. ")" or above < 0 and " (" .. above .. ")" or ""
-  return "|cff" .. COLOURS[Core.Difficulty(playerLevel, questLevel, range)] .. "Level " .. questLevel .. note .. "|r"
+  return "|cff" .. COLOURS[Core.Difficulty(playerLevel, questLevel, range)] .. word .. questLevel .. note .. "|r"
+end
+
+--- The text of the badge for a quest, such as "Level 53 (+3)", or nil if
+--- the game does not know the level.
+function Core.Badge(playerLevel, questLevel, range)
+  return Text(playerLevel, questLevel, range, "Level ")
+end
+
+--- The text of the badge for a quest in a list. A list row is narrow, so
+--- the text is short: "53 (+3)", then the type of the quest if `tag` gives
+--- one, such as "60 (+4) Dungeon". Returns nil if the game does not know the
+--- level.
+function Core.RowBadge(playerLevel, questLevel, range, tag)
+  local text = Text(playerLevel, questLevel, range, "")
+  if not text then return nil end
+  if type(tag) == "string" and tag ~= "" then text = text .. " " .. tag end
+  return text
 end
 
 --- The quest ID and the level in a quest link, such as "quest:4421:52", or

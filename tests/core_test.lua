@@ -30,6 +30,14 @@ eq(Core.Badge(50, -1, 10), nil, "level -1: the quest has no fixed level")
 eq(Core.Badge(50, 52.5, 10), nil, "a level that is not a whole number")
 eq(Core.Badge(nil, 52, 10), nil, "no player level")
 
+-- RowBadge: the short text for a row of a quest list.
+eq(Core.RowBadge(56, 60, 10), "|cffff804060 (+4)|r", "a quest with no type")
+eq(Core.RowBadge(56, 60, 10, "Dungeon"), "|cffff804060 (+4)|r Dungeon", "a dungeon quest")
+eq(Core.RowBadge(60, 60, 10, "Raid"), "|cffffff0060|r Raid", "a raid quest at your level")
+eq(Core.RowBadge(56, 60, 10, ""), "|cffff804060 (+4)|r", "an empty type")
+eq(Core.RowBadge(56, 60, 10, 81), "|cffff804060 (+4)|r", "a type with a wrong shape")
+eq(Core.RowBadge(56, 0, 10, "Dungeon"), nil, "a dungeon quest with no level")
+
 -- QuestLink.
 local function Link(link)
   local id, level = Core.QuestLink(link)

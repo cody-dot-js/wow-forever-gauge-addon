@@ -29,9 +29,10 @@ Read [README.md](README.md) first: **How it works** and **Design rules**.
 - Run `luajit tests/run.lua` after each change. Each file must print `ok`.
 - A new test must be able to fail: break the code, see the test fail, then restore the code.
 - The level comes from the game (`C_QuestLog.GetQuestDifficultyLevel`). Do not add a table of quest levels.
+- A badge on a list row takes its width from the title of the row. If you change the text of the row badge, keep the two steps after it: the narrower title and the new height of the row.
 - Do not write to the title of the quest: coloured text on the light quest window is hard to read. Keep the level in the dark badge, and keep the number of levels from the player: colour must not be the only sign.
 - Keep the `OnUpdate` script on a child of the quest window, so that it stops with the window.
-- The source of the game UI for a client build is on wago.tools (search `questframe` in the files of the build). Read it before you move the badge.
+- The source of the game UI for a client build is on wago.tools (search `questframe` and `gossipframe` in the files of the build). Read it before you move the badge.
 - A new add-on file goes in `Gauge.toc` and in the file list in `tools/package.sh`. A new file that is not for the game goes in `.gitattributes`.
 - Run `tools/package.sh` after a commit that adds or removes a file.
 - You cannot run the game. Tell the user which behaviour is not tested in the game.

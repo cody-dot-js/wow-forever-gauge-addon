@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: Gauge
-## Notes: Shows the level of a quest before you accept it: a badge at the top of the quest window, such as "Level 53 (+3)", with the colour of its difficulty for your level. A quest link from chat shows the same text in its tooltip.
+## Notes: Shows the level of a quest before you accept it: a badge at the top of the quest window, such as "Level 53 (+3)", with the colour of its difficulty for your level. A quest list of an NPC shows the level and the type of each quest, such as "60 (+4) Dungeon". A quest link from chat shows the level in its tooltip.
 ## Author: Cody
-## Version: 0.3.0
+## Version: 0.4.0
 
 Core.lua
 Gauge.lua

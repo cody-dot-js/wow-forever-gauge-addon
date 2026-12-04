@@ -116,6 +116,74 @@ Case("the link tooltip works on a client with no quest window in the expected pl
   eq(Fake.Click("quest:7:52"), "|cffffff00Level 52 (+2)|r", "a quest link")
 end)
 
+--- The text, the title width, and the height of a row, as one text.
+local function Row(button)
+  local text, width, height = Fake.Row(button)
+  return text .. " | " .. width .. " | " .. height
+end
+
+Case("a quest row of the gossip window shows the level and the type of the quest", nil, function()
+  Fake.level = 56
+  Fake.levels = { [1] = 60, [2] = 50 }
+  Fake.tags = { [1] = "Dungeon" }
+  local dungeon = Fake.GossipRow("Available", { questID = 1, questLevel = 60, title = "Houses of the Holy" })
+  -- "60 (+4) Dungeon" is 15 characters: the badge is 115 wide, and the gap is 6.
+  eq(Row(dungeon), "|cffff804060 (+4)|r Dungeon | 154 | 16", "a dungeon quest above you")
+  local plain = Fake.GossipRow("Active", { questID = 2, questLevel = 50, title = "A Plague Upon Thee" })
+  eq(Row(plain), "|cff40c04050 (-6)|r | 210 | 16", "a quest in your log with no type")
+end)
+
+Case("a long title wraps beside the badge, and the row grows", nil, function()
+  Fake.levels = { [1] = 60 }
+  Fake.tags = { [1] = "Dungeon" }
+  local info = { questID = 1, questLevel = 60, title = "The Battle of Darrowshire Ends" }
+  local row = Fake.GossipRow("Available", info)
+  eq(Row(row), "|cffff202060 (+10)|r Dungeon | 147 | 26", "30 characters: 1 line in 275, 2 lines in 147")
+  -- The game measures each row with one more button and the same function.
+  local measure = Fake.GossipRow("Available", info)
+  eq(measure.height, row.height, "the height that the game measures for the row")
+end)
+
+Case("a gossip row uses the level of the list if the game knows no other", nil, function()
+  local row = Fake.GossipRow("Available", { questID = 1, questLevel = 52, title = "A Quest" })
+  eq(Row(row), "|cffffff0052 (+2)|r | 210 | 16", "the level from the list")
+end)
+
+Case("a row with no level has no badge, and a row that loses its level gets its title back", nil, function()
+  local row = Fake.GossipRow("Available", { questID = 1, questLevel = 0, title = "A Quest" })
+  eq(Row(row), " | 275 | 16", "a quest with no level")
+  local long = "The Great Fras Siabi and the Stolen Cigars"
+  row:Setup({ questID = 2, questLevel = 52, title = long })
+  eq(Row(row), "|cffffff0052 (+2)|r | 210 | 26", "the game uses the row again for a quest with a level")
+  row:Setup({ questID = 1, questLevel = 0, title = long })
+  eq(Row(row), " | 275 | 26", "the game uses the row again for a quest with no level")
+  row:Setup({ questID = 0, questLevel = 52, title = "A Quest" })
+  eq(Row(row), " | 275 | 16", "a row with no quest ID")
+end)
+
+Case("the quest list of the quest window shows the level and the type of each quest", nil, function()
+  Fake.levels = { [1] = 60, [2] = 44, [3] = 52 }
+  Fake.tags = { [1] = "Raid" }
+  local rows = Fake.Greet(
+    { { id = 2, title = "A Quest in the Log" } },
+    { { id = 1, title = "A Raid Quest" }, { id = 3, title = "A Quest" }, { id = 4, title = "No Level" } }
+  )
+  eq(Row(rows[1]), "|cff40c04044 (-6)|r | 210 | 16", "an active quest")
+  eq(Row(rows[2]), "|cffff202060 (+10)|r Raid | 168 | 16", "an available raid quest")
+  eq(Row(rows[3]), "|cffffff0052 (+2)|r | 210 | 16", "an available quest")
+  eq(Row(rows[4]), " | 275 | 16", "a quest with no level")
+  -- The quest log changes: the game fills the list again by name.
+  Fake.levels[4] = 50
+  QuestFrameGreetingPanel_OnShow()
+  eq(Row(rows[4]), "|cffffff0050|r | 245 | 16", "after the game fills the list again")
+end)
+
+Case("a client with no quest lists in the expected place gives no error", { noWindow = true }, function()
+  Fake.levels = { [1] = 52 }
+  QuestFrameGreetingPanel_OnShow()
+  eq(#Fake.chat, 1, "chat lines")
+end)
+
 Case("a client with no link tooltip gives no error", { noTooltip = true }, function()
   Fake.levels = { [1] = 52 }
   Fake.Offer(1)
